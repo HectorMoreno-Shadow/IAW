@@ -12,8 +12,12 @@ require __DIR__ . '/inc/cabecera.php';
 ?>
 <h2>La carta</h2>
 <ul id="carta">
-<?php // ✍️ 2.1 · Un <li> por plato: «nombre — precio» (el precio, con tu euros()). Pista: foreach. ?>
+<?php foreach ( $platos as $plato ): ?>
+  <li><?= $plato['nombre'] ?> — <?= euros( ? ) ?></li>
+<?php endforeach; ?>
 </ul>
+// ✍️ 2.1 · Un <li> por plato: «nombre — precio» (el precio, con tu euros()). Pista: foreach.
+
 
 <?php // ✍️ 2.3 · Suma los precios de todos los platos. Pista: array_column + array_sum. ?>
 <p id="total">Total de la carta: <?php /* ✍️ el total, con euros() */ ?></p>
