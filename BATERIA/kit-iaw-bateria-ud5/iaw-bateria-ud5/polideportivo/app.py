@@ -9,7 +9,7 @@ app = Flask(__name__)
 
 # ✍️ 4.4 La llave de las sesiones está escrita aquí, en el código (y el código acaba en Git).
 #        Que salga del entorno: la variable SECRET_KEY de config/polideportivo.env.
-app.secret_key = "4e69993877a5d126496c6915ded86063846c3f1a221f848def1f30ca6f6e947c"
+app.secret_key = "polideportivo"
 
 # 👀 Detrás de Nginx: fiarse de UNA capa de X-Forwarded-For y X-Forwarded-Proto (las que pone nuestro Nginx)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
@@ -77,16 +77,13 @@ def quien():
 def pista(id):
     p = buscar_pista(id)
     # ✍️ 2.1 Si la pista no existe, un 404 de verdad (ahora sale una página vacía con un 200).
-    if p is None:
-        abort(404)
     return render_template("pista.html", pista=p)
 
 
-@app.route("/reservar", methods=["GET", "POST"])   # ✍️ 2.2 El formulario se envía con POST, y esta ruta no lo acepta (405)
+@app.route("/reservar", methods=["GET"])   # ✍️ 2.2 El formulario se envía con POST, y esta ruta no lo acepta (405)
 def reservar():
     errores = []
     hecha = None
-
     if request.method == "POST":
         nombre = request.form.get("nombre", "").strip()
         comentario = request.form.get("comentario", "").strip()
@@ -95,28 +92,14 @@ def reservar():
 
         # ✍️ 2.3 Si el nombre está vacío, añade a errores: «Escribe tu nombre.»
         #        Si la hora no es un entero de 9 a 21, añade: «La hora tiene que ser un número entero de 9 a 21.»
-        if not nombre:
-            errores.append("Escribe tu nombre.")
-        elif hora is None or not  (9 <= hora <= 21):
-            errores.append("La hora tiene que ser un número entero de 9 a 21.")
+
         # ✍️ 2.4 La pista. Añade a errores, según el caso:
         #        no existe → «Esa pista no existe.» · no está disponible → «Esa pista está cerrada.»
         #        ya hay una reserva de esa pista a esa hora (mira RESERVAS) → «Esa pista ya está reservada a esa hora.»
-        if pista is None:
-            errores.append("Esa pista no existe.")
-        elif not pista["disponible"]:
-            errores.append("Esa pista está cerrada.")
-        elif any(r["pista"] == pista["id"] and r["hora"] == 18 for r in RESERVAS):
-            errores.append("Esa pista ya está reservada a esa hora.")
-
 
         # ✍️ 2.5 Si hay errores: la misma página, con los errores y el código 422.
         #        Si no: se apunta en RESERVAS (pista, hora, nombre y comentario) y se enseña la reserva hecha.
-        
-        if errores:
-            return render_template("reservar.html", pistas=PISTAS, errores=errores, hecha=None), 422
-        RESERVAS.append({"pista": pista["id"], "hora": hora, "nombre": nombre, "comentario": comentario})
-        hecha = {"nombre": nombre, "pista": pista, "hora": hora}
+        hecha = {"nombre": nombre, "pista": PISTAS[0], "hora": 18}   # provisional: bórralo cuando hagas el 2.5
 
     return render_template("reservar.html", pistas=PISTAS, errores=errores, hecha=hecha)
 
@@ -144,8 +127,6 @@ def salir():
 @app.route("/admin")
 def admin():
     # ✍️ 4.2 Solo para el conserje: sin sesión, a la página de entrar. Ahora entra cualquiera.
-    if "usuario" not in session:
-        return redirect(url_for("entrar"))
     filas = [dict(r, pista=buscar_pista(r["pista"])["nombre"]) for r in RESERVAS]
     return render_template("admin.html", usuario=session.get("usuario", "¿?"), reservas=filas)
 
@@ -154,19 +135,14 @@ def admin():
 def api_pistas():
     # ✍️ 6.1 Las pistas en JSON: la lista PISTAS entera.
     # ✍️ 6.2 Con ?libres=1, solo las que están disponibles.
-    pistas = PISTAS
-    if request.args.get("libres") == "1":
-        pistas = [p for p in PISTAS if p["disponible"]]
-    return jsonify(pistas)
+    return "Sin hacer"
 
 
 @app.route("/api/pistas/<int:id>")
 def api_pista(id):
     # ✍️ 6.3 Una pista en JSON. Si no existe: {"error": "No existe esa pista"} con el código 404 (también en JSON).
-    pista = buscar_pista(id)
-    if pista is None:
-        return jsonify({"error": "No existe esa pista"}), 404
-    return jsonify(pista)
+    return "Sin hacer"
+
 
 @app.route("/error")
 def error():
